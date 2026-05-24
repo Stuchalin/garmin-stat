@@ -1,0 +1,35 @@
+# VCS и окружения
+.git/
+.gitignore
+.venv/
+venv/
+
+# Python кэш/артефакты
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Секреты и БД (не должны попадать в образ)
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+
+# Frontend: node_modules и dist собираются внутри образа
+src/garmin_stat/frontend/node_modules/
+src/garmin_stat/frontend/dist/
+src/garmin_stat/frontend/test-results/
+src/garmin_stat/frontend/playwright-report/
+
+# Прочее, не нужное в образе
+tests/
+.agents/
+.claude/
+.codex/
+*.log
+.DS_Store

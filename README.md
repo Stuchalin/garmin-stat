@@ -54,6 +54,33 @@ garmin-stat sync --start 2025-01-01 --end 2025-03-31
 > (`--host 0.0.0.0`) обязательно задайте `API_TOKEN` — иначе данные здоровья и запуск
 > синхронизации будут доступны без аутентификации. CLI предупредит об этом при старте.
 
+## Docker (compose)
+
+Сборка и запуск без локальной установки Python/Node — фронтенд собирается внутри
+образа, бэкенд устанавливается и отдаёт статику.
+
+```bash
+# (опционально) задать настройки — compose сам подхватит .env
+cp .env.example .env
+
+docker compose build          # multi-stage: сборка фронтенда -> Python runtime
+docker compose run --rm app garmin-stat auth   # интерактивно: логин + MFA-код
+docker compose up -d          # дашборд на http://localhost:8000
+```
+
+Данные сохраняются в именованных томах: `garmin-data` (SQLite, `/data`) и
+`garmin-tokens` (токены Garmin, `/root/.garminconnect`).
+
+Ручная/догрузочная синхронизация в контейнере:
+
+```bash
+docker compose run --rm app garmin-stat sync
+docker compose run --rm app garmin-stat sync --start 2025-01-01 --end 2025-03-31
+```
+
+> Контейнер слушает `0.0.0.0:8000`. Так как порт публикуется наружу, задайте
+> `API_TOKEN` в `.env` — иначе API будет доступен без аутентификации.
+
 ## Фронтенд
 
 ```bash

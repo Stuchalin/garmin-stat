@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    image: garmin-stat:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # Значения берутся из .env (compose читает его автоматически) или дефолты ниже.
+      - GARMIN_HISTORY_DAYS=${GARMIN_HISTORY_DAYS:-90}
+      - SYNC_INTERVAL_MINUTES=${SYNC_INTERVAL_MINUTES:-60}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      # При внешнем доступе обязательно задайте API_TOKEN в .env.
+      - API_TOKEN=${API_TOKEN:-}
+      - DB_PATH=/data/garmin_stat.db
+    volumes:
+      # Данные (SQLite) и токены Garmin сохраняются между перезапусками.
+      - garmin-data:/data
+      - garmin-tokens:/root/.garminconnect
+    restart: unless-stopped
+
+volumes:
+  garmin-data:
+  garmin-tokens:
