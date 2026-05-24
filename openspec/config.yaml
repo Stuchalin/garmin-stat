@@ -1,0 +1,53 @@
+schema: spec-driven
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+# Add your tech stack, conventions, style guides, domain knowledge, etc.
+# Example:
+#   context: |
+#     Tech stack: TypeScript, React, Node.js
+#     We use conventional commits
+#     Domain: e-commerce platform
+context: |
+  Language: Russian (ru-RU)
+  All artifacts must be written in Russian.
+  Keep technical terms like "API", "REST", "GraphQL" in English.
+  Keep OpenSpec structural keywords in English so the parser works:
+  "## ADDED Requirements", "### Requirement:", "#### Scenario:", "**WHEN**", "**THEN**".
+  Каждое требование ОБЯЗАНО содержать английское нормативное слово SHALL или MUST
+  (валидатор openspec это требует), даже если текст на русском —
+  пишем "Система ДОЛЖНА (SHALL) ..." или "ОБЯЗАН (MUST)".
+
+  Project: garmin-stat — self-hosted дашборд здоровья на данных Garmin Connect.
+  Назначение: загрузка данных об активности и сне из Garmin Connect, аналитика,
+  персональные рекомендации и расширяемость через плагины.
+
+  Tech stack:
+    - Бэкенд: Python, FastAPI, Uvicorn
+    - Доступ к Garmin: библиотека garminconnect (нативный mobile SSO, поддержка MFA,
+      кэш токенов в ~/.garminconnect/garmin_tokens.json, авто-рефреш; garth — DEPRECATED, не используем)
+    - Хранилище: SQLite через SQLAlchemy + Alembic (режим WAL)
+    - Планировщик: APScheduler (синхронизация по умолчанию каждый час)
+    - Аналитика: pandas, numpy
+    - Фронтенд: React + Vite (SPA)
+    - Плагины: обнаружение через entry points (группа "garmin_stat.plugins"),
+      стабильный интерфейс GarminStatPlugin v1, внутрипроцессная шина событий
+    - Тесты: pytest, httpx, pytest-asyncio
+
+  Domain: персональные метрики здоровья (качество сна, тренировочная нагрузка,
+  восстановление, тренды HRV), рекомендации на основе правил и обнаружение аномалий
+  по z-оценке относительно собственного базового уровня пользователя.
+
+  Конвенции: один пользователь, self-hosted; интерфейс плагинов после публикации
+  не ломаем; аналитика вычисляется по запросу с кэшированием, а не хранится в БД.
+
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours

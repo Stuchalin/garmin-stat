@@ -1,0 +1,59 @@
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Окружение и секреты
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.token
+secrets.*
+
+# Garmin auth/cache data
+.garminconnect/
+garminconnect/
+tokenstore/
+tokens/
+
+# База данных SQLite
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Frontend
+src/garmin_stat/frontend/node_modules/
+src/garmin_stat/frontend/dist/
+src/garmin_stat/frontend/test-results/
+src/garmin_stat/frontend/playwright-report/
+src/garmin_stat/frontend/blob-report/
+src/garmin_stat/frontend/.vite/
+src/garmin_stat/frontend/*.tsbuildinfo
+src/garmin_stat/frontend/coverage/
+
+# Логи и временное
+*.log
+.DS_Store
+.tmp/
+tmp/
