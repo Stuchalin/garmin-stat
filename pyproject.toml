@@ -42,3 +42,6 @@ where = ["src"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+# Корень репозитория в sys.path, чтобы `from tests.conftest import ...` работал
+# и при запуске консольным `pytest`, и через `python -m pytest`.
+pythonpath = ["."]
