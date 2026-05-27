@@ -67,12 +67,14 @@ def compute_training_form_series(
         atl = atl * (1 - a_alpha) + load * a_alpha
         ctl = ctl * (1 - c_alpha) + load * c_alpha
         if d >= window_start:
+            atl_out = round(atl, 1)
+            ctl_out = round(ctl, 1)
             points.append(TrainingFormPoint(
                 date=d,
                 daily_load=round(load, 1),
-                atl=round(atl, 1),
-                ctl=round(ctl, 1),
-                tsb=round(ctl - atl, 1),
+                atl=atl_out,
+                ctl=ctl_out,
+                tsb=round(ctl_out - atl_out, 1),
             ))
     return points
 ```
@@ -82,7 +84,8 @@ def compute_training_form_series(
 без N+1 и без повторных полных проходов. Объём данных мал.
 **Tests:** (в Stage 4)
 **Done when:** функция возвращает корректный ряд; при пустом списке активностей
-все точки нулевые; длина ряда = число дней в окне.
+все точки нулевые; длина ряда = число дней в окне; публичный `tsb` считается как
+`round(returned_ctl - returned_atl, 1)`.
 
 ### Stage 2: Сервисный метод
 **Files:** `src/garmin_stat/analytics/service.py`
@@ -221,19 +224,34 @@ trainingForm: (days = 90) =>
   - `<ReferenceLine y={0} yAxisId="form">` — граница «в форме / под нагрузкой»;
   - `<XAxis dataKey="date">`, `<Tooltip>`, `<Legend>`;
   - подписи на русском: «Форма (TSB)», «Фитнес (CTL)», «Усталость (ATL)».
-  - пустое состояние показывается, когда **у каждой точки `daily_load === 0`**
-    (в окне нет активностей); `points` всегда длиной `days`, поэтому проверка
-    идёт по содержимому, а не по длине. Empty-state — отдельный блок с
-    `data-testid`, как `empty-state` в `Dashboard.tsx`.
+  - компонент ведёт явную модель состояний:
+    - `loading`: до завершения `api.trainingForm(90)` показывается отдельный
+      блок загрузки с `data-testid="training-form-loading"`;
+    - `error`: при reject/HTTP-ошибке показывается отдельный блок ошибки с
+      `data-testid="training-form-error"`; ошибка запроса не маскируется под
+      отсутствие активностей;
+    - `empty`: пустое состояние показывается, когда **у каждой точки одновременно
+      `daily_load === 0`, `atl === 0`, `ctl === 0` и `tsb === 0`**; `points`
+      всегда длиной `days`, поэтому проверка идёт по содержимому, а не по длине.
+      Empty-state — отдельный блок с `data-testid="training-form-empty"`;
+    - `normal`: во всех остальных случаях, включая warmup-only данные с
+      `daily_load === 0`, но ненулевыми ATL/CTL/TSB, показывается график.
   - `data-testid="training-form-chart"` на контейнере графика.
 - `App.tsx`: добавить `<Route path="/training" element={<TrainingForm />} />` и
   ссылку `<Link to="/training">Форма</Link>` в навигацию.
 **Legacy cleanup:** None.
 **Efficiency note:** клиентских вычислений нет — ряд приходит готовым.
 **Tests:**
-- [ ] (опц.) e2e-проверка: страница `/training` рендерит контейнер графика.
+- [ ] e2e-проверка: страница `/training` рендерит контейнер графика при
+      ненулевых ATL/CTL/TSB.
+- [ ] e2e или компонентная проверка: warmup-only данные с `daily_load === 0`, но
+      ненулевыми ATL/CTL/TSB показывают график, а не empty-state.
+- [ ] e2e или компонентная проверка: полностью нулевой ряд показывает
+      `training-form-empty`.
+- [ ] e2e или компонентная проверка: failed `api.trainingForm()` показывает
+      `training-form-error`, а не empty-state.
 **Done when:** `npm run build` проходит; страница открывается, график рисует три
-серии и линию нуля; пустое состояние корректно.
+серии и линию нуля; loading/error/empty/normal состояния корректны.
 
 ## Affected Files Summary
 
