@@ -2,6 +2,7 @@ import { Link, Route, Routes } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import Stats from "./pages/Stats";
 import Sleep from "./pages/Sleep";
+import TrainingForm from "./pages/TrainingForm";
 import SyncStatus from "./components/SyncStatus";
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
           <Link to="/">Дашборд</Link>
           <Link to="/stats">Активность</Link>
           <Link to="/sleep">Сон</Link>
+          <Link to="/training">Форма</Link>
         </nav>
         <SyncStatus />
       </header>
@@ -20,6 +22,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/sleep" element={<Sleep />} />
+          <Route path="/training" element={<TrainingForm />} />
         </Routes>
       </main>
     </div>

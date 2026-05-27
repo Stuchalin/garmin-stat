@@ -70,6 +70,33 @@ export const sampleSleep = [
   { date: "2026-05-23", total_sleep_s: 24000, deep_s: null, light_s: null, rem_s: null, awake_s: null, quality_score: null },
 ];
 
+export const sampleTrainingForm = {
+  days: 90,
+  points: [
+    { date: "2026-05-22", daily_load: 0, atl: 20.4, ctl: 23.1, tsb: 2.7 },
+    { date: "2026-05-23", daily_load: 180, atl: 43.2, ctl: 28.7, tsb: -14.5 },
+    { date: "2026-05-24", daily_load: 0, atl: 37.0, ctl: 27.7, tsb: -9.3 },
+  ],
+};
+
+export const warmupOnlyTrainingForm = {
+  days: 90,
+  points: [
+    { date: "2026-05-22", daily_load: 0, atl: 8.1, ctl: 16.2, tsb: 8.1 },
+    { date: "2026-05-23", daily_load: 0, atl: 6.9, ctl: 15.6, tsb: 8.7 },
+    { date: "2026-05-24", daily_load: 0, atl: 5.9, ctl: 15.1, tsb: 9.2 },
+  ],
+};
+
+export const emptyTrainingForm = {
+  days: 90,
+  points: [
+    { date: "2026-05-22", daily_load: 0, atl: 0, ctl: 0, tsb: 0 },
+    { date: "2026-05-23", daily_load: 0, atl: 0, ctl: 0, tsb: 0 },
+    { date: "2026-05-24", daily_load: 0, atl: 0, ctl: 0, tsb: 0 },
+  ],
+};
+
 export async function stubApi(
   page: Page,
   opts: {
@@ -79,6 +106,8 @@ export async function stubApi(
     activities?: unknown[];
     recent?: unknown[];
     sleep?: unknown[];
+    trainingForm?: unknown;
+    trainingFormStatus?: number;
   } = {},
 ) {
   const analytics = opts.analytics ?? analyticsWithData;
@@ -88,7 +117,14 @@ export async function stubApi(
   // recent (для графиков) по умолчанию совпадает с таблицей, но может задаваться отдельно
   const recent = opts.recent ?? activities;
   const sleep = opts.sleep ?? [];
+  const trainingForm = opts.trainingForm ?? sampleTrainingForm;
 
+  await page.route("**/api/v1/analytics/training-form**", (r) => {
+    if (opts.trainingFormStatus) {
+      return r.fulfill({ status: opts.trainingFormStatus, json: { detail: "error" } });
+    }
+    return r.fulfill({ json: trainingForm });
+  });
   await page.route("**/api/v1/analytics", (r) => r.fulfill({ json: analytics }));
   await page.route("**/api/v1/recommendations", (r) => r.fulfill({ json: recs }));
   await page.route("**/api/v1/sync/status", (r) => r.fulfill({ json: sync }));

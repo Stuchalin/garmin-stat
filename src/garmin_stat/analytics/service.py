@@ -8,7 +8,13 @@ from sqlalchemy import select
 
 from ..models import Activity, SleepRecord
 from .cache import TTLCache
-from .metrics import recovery_score, sleep_quality_score, training_load
+from .metrics import (
+    TRAINING_FORM_WARMUP_DAYS,
+    compute_training_form_series,
+    recovery_score,
+    sleep_quality_score,
+    training_load,
+)
 from .trends import classify_trend
 
 CACHE_KEY = "analytics"
@@ -90,6 +96,40 @@ class AnalyticsService:
             },
             "recovery": _metric_dict(recovery),
             "trends": trends,
+        }
+
+    def training_form(self, days: int, today: date | None = None) -> dict[str, Any]:
+        today = today or date.today()
+        window_start = today - timedelta(days=days - 1)
+        fetch_from = window_start - timedelta(days=TRAINING_FORM_WARMUP_DAYS)
+
+        with self.session_factory() as session:
+            activities = list(
+                session.scalars(
+                    select(Activity)
+                    .where(Activity.start_time >= datetime.combine(fetch_from, datetime.min.time()))
+                    .order_by(Activity.start_time)
+                )
+            )
+
+        points = compute_training_form_series(
+            activities,
+            window_start,
+            today,
+            warmup_days=TRAINING_FORM_WARMUP_DAYS,
+        )
+        return {
+            "days": days,
+            "points": [
+                {
+                    "date": point.date.isoformat(),
+                    "daily_load": point.daily_load,
+                    "atl": point.atl,
+                    "ctl": point.ctl,
+                    "tsb": point.tsb,
+                }
+                for point in points
+            ],
         }
 
 

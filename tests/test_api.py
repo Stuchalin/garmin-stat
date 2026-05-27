@@ -1,5 +1,5 @@
 """9.5 — интеграционные тесты REST API через httpx.AsyncClient."""
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 import httpx
 import pytest
@@ -65,6 +65,52 @@ async def test_analytics_and_sync_status(client_app):
         s = await client.get("/api/v1/sync/status")
     assert "sleep_score" in a.json()
     assert s.json()["running"] is False
+
+
+async def test_training_form_endpoint_default_empty_series(client_app):
+    client, _ = client_app
+    async with client:
+        response = await client.get("/api/v1/analytics/training-form")
+
+    payload = response.json()
+    points = payload["points"]
+    assert response.status_code == 200
+    assert payload["days"] == 90
+    assert len(points) == 90
+    assert [p["date"] for p in points] == sorted(p["date"] for p in points)
+    assert all(p["daily_load"] == 0 for p in points)
+    assert all(p["atl"] == 0 for p in points)
+    assert all(p["ctl"] == 0 for p in points)
+    assert all(p["tsb"] == 0 for p in points)
+
+
+async def test_training_form_endpoint_activity_inside_window(client_app):
+    client, runtime = client_app
+    activity_date = date.today() - timedelta(days=3)
+    with runtime.db.session() as s:
+        s.merge(Activity(**make_activity(1, datetime.combine(activity_date, time(hour=7)))))
+        s.commit()
+
+    async with client:
+        response = await client.get("/api/v1/analytics/training-form?days=7")
+
+    payload = response.json()
+    activity_point = next(p for p in payload["points"] if p["date"] == activity_date.isoformat())
+    assert response.status_code == 200
+    assert payload["days"] == 7
+    assert len(payload["points"]) == 7
+    assert activity_point["daily_load"] > 0
+    assert all(p["tsb"] == round(p["ctl"] - p["atl"], 1) for p in payload["points"])
+
+
+async def test_training_form_endpoint_validates_days(client_app):
+    client, _ = client_app
+    async with client:
+        too_short = await client.get("/api/v1/analytics/training-form?days=5")
+        too_long = await client.get("/api/v1/analytics/training-form?days=400")
+
+    assert too_short.status_code == 422
+    assert too_long.status_code == 422
 
 
 async def test_recent_activities_endpoint(client_app):

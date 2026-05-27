@@ -49,6 +49,19 @@ export interface SyncStatusData {
   last_result: Record<string, unknown> | null;
 }
 
+export interface TrainingFormPoint {
+  date: string;
+  daily_load: number;
+  atl: number;
+  ctl: number;
+  tsb: number;
+}
+
+export interface TrainingForm {
+  days: number;
+  points: TrainingFormPoint[];
+}
+
 const TOKEN_KEY = "garmin_stat_api_token";
 
 // Токен можно передать через URL (?token=...) — он сохраняется в localStorage,
@@ -98,6 +111,8 @@ async function getJSON<T>(url: string): Promise<T> {
 
 export const api = {
   analytics: () => getJSON<Analytics>("/api/v1/analytics"),
+  trainingForm: (days = 90) =>
+    getJSON<TrainingForm>(`/api/v1/analytics/training-form?days=${days}`),
   recommendations: () => getJSON<Recommendation[]>("/api/v1/recommendations"),
   activities: (page = 1) =>
     getJSON<{ items: ActivityItem[]; page: number; page_size: number; total: number }>(

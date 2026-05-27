@@ -2,10 +2,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from typing import Any
 
 IDEAL_SLEEP_S = 8 * 3600
 SUFFICIENT_HISTORY_DAYS = 7
+ATL_TAU_DAYS = 7
+CTL_TAU_DAYS = 28
+TRAINING_FORM_WARMUP_DAYS = 60
+DEFAULT_TRAINING_FORM_DAYS = 90
 
 
 @dataclass
@@ -13,6 +18,15 @@ class Metric:
     value: float | None
     flags: list[str] = field(default_factory=list)
     factors: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class TrainingFormPoint:
+    date: date
+    daily_load: float
+    atl: float
+    ctl: float
+    tsb: float
 
 
 def _clamp(x: float, lo: float = 0.0, hi: float = 100.0) -> float:
@@ -59,11 +73,59 @@ def training_load(activities: list[Any], days_available: int) -> Metric:
     """Тренировочная нагрузка за окно: сумма (минуты × интенсивность по пульсу)."""
     load = 0.0
     for act in activities:
-        duration_s = _get(act, "duration_s") or 0
-        minutes = duration_s / 60
-        load += minutes * _intensity_factor(_get(act, "avg_hr"))
+        load += _activity_load(act)
     flags = [] if days_available >= SUFFICIENT_HISTORY_DAYS else ["limited_data"]
     return Metric(value=round(load, 1), flags=flags)
+
+
+def compute_training_form_series(
+    activities: list[Any],
+    window_start: date,
+    window_end: date,
+    warmup_days: int = TRAINING_FORM_WARMUP_DAYS,
+) -> list[TrainingFormPoint]:
+    """Ряд ATL/CTL/TSB по дням для окна [window_start, window_end]."""
+    daily: dict[date, float] = {}
+    for act in activities:
+        start_time = _get(act, "start_time")
+        if start_time is None:
+            continue
+        activity_date = start_time.date()
+        daily[activity_date] = daily.get(activity_date, 0.0) + _activity_load(act)
+
+    atl_alpha = 1 / ATL_TAU_DAYS
+    ctl_alpha = 1 / CTL_TAU_DAYS
+    atl = 0.0
+    ctl = 0.0
+    start = window_start - timedelta(days=warmup_days)
+    span = (window_end - start).days
+    points: list[TrainingFormPoint] = []
+
+    for i in range(span + 1):
+        current_date = start + timedelta(days=i)
+        load = daily.get(current_date, 0.0)
+        atl = atl * (1 - atl_alpha) + load * atl_alpha
+        ctl = ctl * (1 - ctl_alpha) + load * ctl_alpha
+        if current_date >= window_start:
+            atl_out = round(atl, 1)
+            ctl_out = round(ctl, 1)
+            points.append(
+                TrainingFormPoint(
+                    date=current_date,
+                    daily_load=round(load, 1),
+                    atl=atl_out,
+                    ctl=ctl_out,
+                    tsb=round(ctl_out - atl_out, 1),
+                )
+            )
+
+    return points
+
+
+def _activity_load(act: Any) -> float:
+    duration_s = _get(act, "duration_s") or 0
+    minutes = duration_s / 60
+    return minutes * _intensity_factor(_get(act, "avg_hr"))
 
 
 def _intensity_factor(avg_hr: float | None) -> float:
