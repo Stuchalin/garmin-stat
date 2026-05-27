@@ -33,3 +33,12 @@ No N+1 queries, per-day DB calls, repeated full-data passes, or unbounded nested
 - `npm run build` in `src/garmin_stat/frontend` -> passed; Vite emitted only chunk-size warning.
 - `npm run test:e2e` in `src/garmin_stat/frontend` -> `14 passed`.
 - Browser route check for `/training` -> route rendered and showed the dedicated error state when backend API was unavailable.
+
+## Additional Sanity Review
+
+Date: 2026-05-27
+Status: approved
+
+- Sanity cycle 1: approved with no findings. Reviewer reran `git diff --check HEAD^ HEAD` and `.venv/bin/python -m pytest tests/test_analytics.py tests/test_api.py` (`19 passed`).
+- Sanity cycle 2: approved with no findings. Reviewer reran `git diff --check HEAD^ HEAD`, `.venv/bin/python -m pytest tests/test_analytics.py tests/test_api.py` (`19 passed`), and `npm run build` (passed with the existing Vite chunk-size warning).
+- No sanity fixes or scope changes were required. Extra sanity cycle was not triggered.
